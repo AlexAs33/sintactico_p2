@@ -1,0 +1,317 @@
+//*****************************************************************
+// File:   cpt.jj
+// Authors: Esquleto: Procesadores de Lenguajes-University of Zaragoza
+//			Implementación: Alex Asensio Boj, 874252
+// Date:   enero, febrero 25
+// Coms:   compilar mediante "ant"
+//*****************************************************************
+
+//! probarlo en lab000
+
+options {
+	IGNORE_CASE = true;
+	COMMON_TOKEN_ACTION = true;
+}
+
+PARSER_BEGIN(cpt)
+
+package traductor;
+
+public class cpt {
+   	public static void main(String[] args) {
+	   cpt parser = null;
+	   
+	   	try {
+		   	if(args.length == 0) {
+			   	parser = new cpt(System.in);
+		   	}
+		   	else {
+			   parser = new cpt(new java.io.FileInputStream(args[0]));
+		   	}
+		   	//Programa es el símbolo inicial de la gramática
+		   	parser.Programa();
+		   	//...
+		   	System.out.println("***** Análisis terminado con éxito *****");
+	   	}
+	   	catch (java.io.FileNotFoundException e) {
+		   	System.err.println ("Fichero " + args[0] + " no encontrado.");
+	   	}
+	   	catch (TokenMgrError e) {
+		   	System.err.println("LEX_ERROR: " + e.getMessage());
+	   	}
+	   	catch (Exception e) {
+			// Handle the exception
+			System.err.println("An exception occurred: " + e.getMessage());
+	   	}
+	}
+}
+PARSER_END(cpt)
+
+TOKEN_MGR_DECLS : 
+{
+	//método definido que se activa cuando se reconoce un token.
+	static void CommonTokenAction(Token token){
+		String tipoToken = traductor.cpt.tipoToken(token.kind);
+
+		if(token.kind == EOF) {
+			return;
+		}
+
+		if(tipoToken.equals("error")){	//token reconocido como error
+			System.err.println("ERROR LÉXICO: (" + token.beginLine + "," + token.beginColumn + "): símbolo no reconocido: " + " \"" + token.image + "\"");
+		}
+		else{
+			System.out.println("(" + token.beginLine + "," + token.beginColumn + "): " + tipoToken + " \"" + token.image + "\"");
+		}
+	}
+}
+
+//Tokens que se ignoran
+SKIP : {
+	< [" ", "\t", "\n", "\r"] >	//espacios
+}
+
+SKIP : {
+    < tCOMENTARIO: "--" (~["\n","\r"])* ("\n"|"\r"|"\r\n")? >
+}
+
+//Definiciones auxiliares
+TOKEN : {
+	< #LETTER: (["a"-"z","A"-"Z"]) >
+|	< #DIGIT: ["0"-"9"] >
+}
+
+//Palabras reservadas
+TOKEN : {
+	< tBOOL: "bool" >
+|	< tCHAR: "char" >
+|	< tVAR: "var" >
+|   < tARRAY: "array" >
+|   < tOF: "of" >
+|   < tSIZE: "size" >
+|   < tINT: "int" >
+|   < tWHEN: "when" >
+|   < tDO: "do" >
+|   < tELSEWHEN: "elsewhen" >
+|   < tELSE: "else" >
+|   < tDONE: "done" >
+|   < tLOOP: "loop" >
+|   < tWHILE: "while" >
+|   < tNULL: "null" >
+|   < tPROC: "proc" >
+|   < tFUNC: "func" >
+|   < tIS: "is" >
+|   < tRETURN: "return" >
+|   < tIN: "in" >
+|   < tOUT: "out" >
+|   < tINOUT: "inout" >
+|   < tPRINT: "print" >
+|   < tPRINTLN: "println" >
+|   < tREAD: "read" >
+|   < tREADLN: "readln" >
+|   < tEXIT: "exit" >
+|   < tAND: "and" >
+|   < tOR: "or" >
+|   < tNOT: "not" >
+|   < tMOD: "mod" >
+|	<tINT2CHAR: "int2char">
+|	<tCHAR2INT: "char2int">
+|	<tTRUE: "true">
+|	<tFALSE: "false">
+}
+
+//operadores, Delimitadores
+TOKEN : {
+    < tFLECHA: "->" >
+|   < tASIG: "=" >
+|   < tMAYOR_IGUAL: ">=" >
+|   < tMENOR_IGUAL: "<=" >
+|   < tIGUAL: "==" >
+|   < tDISTINTO: "<>" >
+|   < tMAYOR: ">" >
+|   < tMENOR: "<" >
+|   < tSUMA: "+" >
+|   < tRESTA: "-" >
+|   < tMULT: "*" >
+|   < tDIV: "/" >
+|   < tPAREN_IZQ: "(" >
+|   < tPAREN_DER: ")" >
+|   < tLLAVE_IZQ: "{" >
+|   < tLLAVE_DER: "}" >
+|   < tPUNTO_COMA: ";" >
+|   < tDOS_PUNTOS: ":" >
+|   < tCOMA: "," >
+|	<tCOR_IZQ: "[">
+|	<tCOR_DER: "]">
+}
+
+//constantes, identificadores
+TOKEN : {
+    < tCONST_ENTERA: (<DIGIT>)+ >						//const entera
+|	< tCONST_CHAR: ("'''" | "'" ~["'","\\"] "'") >		//const carácter
+|	< tCONST_BOOL: <tTRUE> | <tFALSE> >
+|   < tCONST_CADENA: "\"" ( ~["\""] | "\"\"" )* "\"" >	//const cadena
+|   < tIDENTIFICADOR: <LETTER> (<LETTER>|<DIGIT>|"_")* >
+}
+
+//error
+TOKEN : {
+    < tERROR: ~[] >	
+		{
+			System.err.println("Carácter no identificado. Eliminado");	//Recuperación de error léxico //!añadir en .jj léxico y ver que cambia
+			matchedToken.image = "";
+		}
+}
+
+//------------ Símbolo inicial de la gramática.
+void Programa(): 
+{}
+{
+   ( 
+	<tPROC> <tIDENTIFICADOR> <tIS> programa_principal <tDONE>	
+   ) < EOF >
+}
+
+void programa_principal():
+{}
+{
+	((declaracion_variable)* 	(
+								declaracion_procedimiento | 
+								declaracion_funcion
+								)* 							
+																bloque_de_instruccion)
+}
+
+//TODO
+void declaracion_variable():
+{}
+{
+	(<tVAR> (<tIDENTIFICADOR> <tCOMA>)* <tIDENTIFICADOR> <tDOS_PUNTOS> tipo_datos <tPUNTO_COMA>)	//var i, j, k: [int | char | bool];
+}
+
+void tipo_datos():
+{}
+{
+	(<tINT> | <tCHAR> | <tBOOL>)
+}
+
+void declaracion_procedimiento():
+{}
+{
+	(<tPROC> <tIDENTIFICADOR> <tPAREN_IZQ> (parametros)* <tPAREN_DER> <tIS> programa_principal <tDONE>)	//al poner programa principal permitimos llamadas anidadas de procedimiento y funciones.
+}
+
+void declaracion_funcion():
+{}
+{
+	(<tFUNC> <tIDENTIFICADOR> <tPAREN_IZQ> (parametros)* <tFLECHA> (tipo_datos) programa_principal <tDONE> )
+}
+
+void bloque_de_instruccion():
+{}
+{
+	(instruccion)+	//! asi?	COMO SE PONE LLAMADAS A PROCEDIMIENTOS Y FUNCIONES --> creo q ya esta en programa_principal
+}
+
+void instruccion():
+{}
+{
+	(inst_read 	(
+				inst_print | 
+				inst_ass | 
+				inst_if
+							)) //TODO ... //? mas instrucciones o definir con <> cada expresion
+}
+
+void inst_print():
+{}
+{
+
+}
+
+void inst_ass():
+{}
+{
+
+}
+
+void inst_if():
+{}
+{
+
+}
+
+void relacion():
+{}
+{
+	(expresion_simple (operador_relacional expresion_simple)?)
+}
+
+void operador_relacional():
+{}
+{
+	(<tIGUAL | <tMENOR> | <tMAYOR> | <tMENOR_IGUAL> | <tMAYOR_IGUAL> | <tDISTINTO>)
+}
+
+void expresion_simple():
+{}
+{
+	(termino (	(	
+				<tMAS> | 
+				<tMENOS>
+				) 
+							termino)* )
+}
+
+void termino():
+{}
+{
+	(factor (operador_multiplicativo factor)*)
+}
+
+void operador_multiplicativo():
+{}
+{
+	(<tMULT> | <tDIV> | <tMOD> )	//! tMOD tiene que ser "mod" como ahora o % ??. Mirar en batería de tests
+}
+
+void factor():
+{}
+{
+	(	(
+		<tNOT> |
+		<tMAS> |
+		<tMENOS>
+		)? 			(
+					<tAPAR> expresion <tCPAR> |
+					primario
+					))
+}
+
+void primario():
+{}
+{
+	(	<tINT2CHAR> <tAPAR> expresion <tCPAR> |
+		<tCHAR2INT> <tAPAR> expresion <tCPAR> |
+		LOOKAHEAD(2)
+			<tIDENTIFICADOR> <tAPAR> lista_una_o_mas_exps <tCPAR>  | //invoca a función
+		<tIDENTIFICADOR> |
+		<tCONST_INT> |
+		<tCONST_CHAR> |
+		<tCONST_STRING> |
+		<tTRUE>
+
+	) //TODO ... aqui u otra función???
+}
+
+void expresion():
+{}
+{
+
+}
+
+void lista_una_o_mas_exps():
+{}
+{
+
+}
